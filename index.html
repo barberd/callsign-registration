@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head><title>Callsign Registration Generator</title></head>
+<body>
+<h2>Callsign Registration Generator</h2>
+<input id="call" placeholder="Callsign" autofocus>
+<button onclick="generate()">Generate</button>
+<p id="result"></p>
+<script>
+function crc16genibus(data) {
+  let crc = 0xFFFF;
+  for (let i = 0; i < data.length; i++) {
+    crc ^= data[i] << 8;
+    for (let j = 0; j < 8; j++)
+      crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+  }
+  return crc ^ 0xFFFF;
+}
+
+function generate() {
+  const cs = document.getElementById('call').value.trim().toUpperCase();
+  if (!cs) return;
+  const crc = crc16genibus([...cs].map(c => c.charCodeAt(0)));
+  const odd = 'ACEGIKMOQSUWY13579';
+  const even = 'BDFHJLNPRTVXZ02468';
+  let key = '';
+  for (let b = 15; b >= 0; b--) {
+    const bit = (crc >> b) & 1;
+    const set = bit ? odd : even;
+    key += set[Math.floor(Math.random() * set.length)];
+  }
+  document.getElementById('result').textContent = 'Key: ' + key;
+}
+
+document.getElementById('call').addEventListener('keydown', e => { if (e.key === 'Enter') generate(); });
+</script>
+</body>
+</html>
