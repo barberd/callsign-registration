@@ -7,6 +7,8 @@
 <button onclick="generate()">Generate</button>
 <p id="result"></p>
 <script>
+const CONSTANTS = [0x00,0x7B,0x62,0x2D,0xEA,0xC8,0xAA,0x05,0x61,0xDC,0x4B,0x21,0xC7,0x38,0x6E,0x64,0x57];
+
 function crc16genibus(data) {
   let crc = 0xFFFF;
   for (let i = 0; i < data.length; i++) {
@@ -21,14 +23,23 @@ function generate() {
   const cs = document.getElementById('call').value.trim().toUpperCase();
   if (!cs) return;
   const crc = crc16genibus([...cs].map(c => c.charCodeAt(0)));
-  const odd = 'ACEGIKMOQSUWY13579';
-  const even = 'BDFHJLNPRTVXZ02468';
+  const hi = (crc >> 8) & 0xFF;
+  const lo = crc & 0xFF;
   let key = '';
-  for (let b = 15; b >= 0; b--) {
-    const bit = (crc >> b) & 1;
-    const set = bit ? odd : even;
-    key += set[Math.floor(Math.random() * set.length)];
+
+  for (let pos = 1; pos <= 16; pos++) {
+    const crcByte = pos <= 8 ? hi : lo;
+    const bit0 = (crcByte >> (8 - ((pos - 1) % 8 + 1))) & 1;
+    const reqBits12 = (CONSTANTS[pos] ^ crcByte) & 0x06;
+
+    const valid = [];
+    for (let c = 0x41; c <= 0x5A; c++) {
+      if ((c & 1) === bit0 && (c & 0x06) === reqBits12)
+        valid.push(String.fromCharCode(c));
+    }
+    key += valid[Math.floor(Math.random() * valid.length)];
   }
+
   document.getElementById('result').textContent = 'Key: ' + key;
 }
 
